@@ -58,6 +58,7 @@ class _AppShellState extends State<AppShell> {
                 _Destination.shop => const CatalogPage(),
                 _Destination.cart => CartPage(
                   onBrowse: () => setState(() => _selected = _Destination.shop),
+                  onViewOrder: _openOrder,
                 ),
                 _Destination.orders => OrdersPage(
                   onBrowse: () => setState(() => _selected = _Destination.shop),
@@ -83,6 +84,15 @@ class _AppShellState extends State<AppShell> {
               label: destination.label,
             ),
         ],
+      ),
+    );
+  }
+
+  void _openOrder(String reference) {
+    setState(() => _selected = _Destination.orders);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderDetailsPage(reference: reference),
       ),
     );
   }

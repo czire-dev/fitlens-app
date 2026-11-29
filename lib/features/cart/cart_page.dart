@@ -33,9 +33,14 @@ class CartHeading extends ConsumerWidget {
 }
 
 class CartPage extends ConsumerWidget {
-  const CartPage({super.key, required this.onBrowse});
+  const CartPage({
+    super.key,
+    required this.onBrowse,
+    required this.onViewOrder,
+  });
 
   final VoidCallback onBrowse;
+  final ValueChanged<String> onViewOrder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,8 +115,10 @@ class CartPage extends ConsumerWidget {
                     }
                     Navigator.of(context).push<void>(
                       MaterialPageRoute(
-                        builder: (_) =>
-                            CheckoutPage(onContinueShopping: onBrowse),
+                        builder: (_) => CheckoutPage(
+                          onContinueShopping: onBrowse,
+                          onViewOrder: onViewOrder,
+                        ),
                       ),
                     );
                   }

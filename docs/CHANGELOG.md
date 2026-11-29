@@ -33,3 +33,8 @@ Grouped delivery fields and added offline city suggestions so shoppers can enter
 ## 2026-11-28 — Add local order history
 
 Added a newest-first Orders list and read-only receipts from saved checkout snapshots, so later catalog changes do not alter past orders. Formatting, analysis, and all 28 tests passed, including SQLite reopen, timestamp ordering, empty history, refresh after checkout, and a fixture price-change check. Chrome was used to inspect a saved receipt; a clean first-launch visual check was unavailable, and native apps were untested.
+
+## 2026-11-29 — Connect product placeholders and order receipts
+
+Made **Find my size** and **Try in AR** open distinct offline information pages while preserving the product page’s selected size and image view. Confirmation can now open the exact saved receipt from Orders, whose history refreshes behind it. Formatting, analysis, and all 29 tests passed. Chrome launched, but the temporary preview remained on a blank loading screen; Android, iOS, and Windows were untested.
+

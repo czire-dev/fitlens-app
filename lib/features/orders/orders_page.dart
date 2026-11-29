@@ -36,12 +36,21 @@ class OrdersPage extends ConsumerWidget {
               : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: ListView.separated(
+                    child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: orders.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) =>
-                          _OrderRow(order: orders[index]),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Demo orders saved on this device.',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                        for (final (index, order) in orders.indexed) ...[
+                          if (index > 0) const SizedBox(height: 12),
+                          _OrderRow(order: order),
+                        ],
+                      ],
                     ),
                   ),
                 ),

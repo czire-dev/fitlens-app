@@ -5,6 +5,7 @@ import '../../shared/widgets/garment_preview.dart';
 import '../cart/cart_controller.dart';
 import '../cart/cart_issue.dart';
 import 'product.dart';
+import 'product_placeholder_page.dart';
 import 'size_chart.dart';
 
 class ProductDetailPage extends ConsumerStatefulWidget {
@@ -137,14 +138,22 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                     controller: ref.read(cartProvider.notifier),
                   ),
                   const SizedBox(height: 18),
-                  const _ComingLater(
+                  _ComingLater(
                     icon: Icons.straighten_rounded,
                     title: 'Find my size',
+                    onTap: () => _openPlaceholder(
+                      context,
+                      ProductPlaceholderKind.findMySize,
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  const _ComingLater(
+                  _ComingLater(
                     icon: Icons.photo_camera_outlined,
-                    title: 'Virtual try-on',
+                    title: 'Try in AR',
+                    onTap: () => _openPlaceholder(
+                      context,
+                      ProductPlaceholderKind.tryInAr,
+                    ),
                   ),
                 ],
               ),
@@ -154,13 +163,29 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
       ),
     );
   }
+
+  void _openPlaceholder(BuildContext context, ProductPlaceholderKind kind) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ProductPlaceholderPage(
+          product: widget.product,
+          selectedSize: _selectedSize,
+          kind: kind,
+          onViewSizeChart: kind == ProductPlaceholderKind.findMySize
+              ? () => showSevnSizeChart(context)
+              : null,
+        ),
+      ),
+    );
+  }
 }
 
 class _ComingLater extends StatelessWidget {
-  const _ComingLater({required this.icon, required this.title});
+  const _ComingLater({required this.icon, required this.title, this.onTap});
 
   final IconData icon;
   final String title;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -173,22 +198,26 @@ class _ComingLater extends StatelessWidget {
         border: Border.all(color: colors.outlineVariant),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            Icon(icon, color: colors.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleSmall),
-                  const Text('Coming later'),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleSmall),
+                    const Text('Coming later'),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

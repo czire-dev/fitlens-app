@@ -6,6 +6,7 @@ import 'package:fitlens/features/catalog/catalog_provider.dart';
 import 'package:fitlens/features/catalog/product.dart';
 import 'package:fitlens/main.dart';
 import 'package:fitlens/features/orders/order_providers.dart';
+import 'package:fitlens/shared/widgets/garment_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -305,9 +306,120 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<ChoiceChip>(large).selected, isTrue);
 
-    await tester.ensureVisible(find.text('Virtual try-on'));
-    expect(find.text('Virtual try-on').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text('Try in AR'));
+    expect(find.text('Try in AR').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Product placeholders preserve local size and image view', (
+    tester,
+  ) async {
+    const product = Product(
+      id: 'non-featured',
+      name: 'SEVN Forest Contour Tee',
+      description: 'A sample forest green shirt.',
+      imageAsset: 'assets/products/forest-contour.png',
+      backImageAsset: 'assets/products/black-graphic-back.png',
+      variants: [ProductVariant(size: 'M', priceCentavos: 84900)],
+    );
+    await tester.pumpWidget(_appWithProducts([bundledProducts.first, product]));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(product.name));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(product.name));
+    await tester.pumpAndSettle();
+    final addButton = find.widgetWithText(FilledButton, 'Add to cart');
+    await tester.ensureVisible(addButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Add to cart').hitTestable(), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Add to cart'),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    final findSize = find.text('Find my size');
+    await tester.ensureVisible(findSize);
+    expect(find.text('Coming later').hitTestable(), findsNWidgets(2));
+    await tester.tap(findSize);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Size recommendations are coming later. For now, use the size chart to choose your size.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Selected size: M'), findsNothing);
+    await tester.tap(find.text('View size chart'));
+    await tester.pumpAndSettle();
+    expect(find.text('SEVN size chart'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Back to product'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(addButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Add to cart').hitTestable(), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Add to cart'),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    final medium = find.widgetWithText(ChoiceChip, 'M');
+    await tester.ensureVisible(medium);
+    await tester.tap(medium);
+    await tester.pumpAndSettle();
+    final back = find.widgetWithText(ChoiceChip, 'Back');
+    await tester.ensureVisible(back);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<GarmentPreview>(find.byType(GarmentPreview)).assetPath,
+      product.backImageAsset,
+    );
+
+    await tester.ensureVisible(find.text('Find my size'));
+    await tester.tap(find.text('Find my size'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected size: M'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<GarmentPreview>(find.byType(GarmentPreview)).assetPath,
+      product.backImageAsset,
+    );
+    expect(
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'M')).selected,
+      isTrue,
+    );
+
+    await tester.ensureVisible(find.text('Try in AR'));
+    await tester.tap(find.text('Try in AR'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Virtual try-on is coming later. You can explore this shirt using its product images.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Selected size: M'), findsOneWidget);
+    await tester.tap(find.text('Back to product'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<GarmentPreview>(find.byType(GarmentPreview)).assetPath,
+      product.backImageAsset,
+    );
+    expect(
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'M')).selected,
+      isTrue,
+    );
   });
 
   testWidgets('A failed add preserves totals and Retry adds one unit', (

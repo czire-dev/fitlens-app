@@ -276,6 +276,8 @@ void main() {
     }
 
     await submit();
+    final olderReference = orders.latestReference!;
+    expect(orders.saved.length, 1);
     await _tap(tester, find.text('Copy'));
     expect(copied, orders.latestReference);
     expect(find.text('Order reference copied.'), findsOneWidget);
@@ -295,11 +297,29 @@ void main() {
     await controller.add(key.productId, key.size);
     await tester.pumpAndSettle();
     await submit();
-    await _tap(tester, find.text('Continue shopping'));
-    expect(find.text('Explore tee').hitTestable(), findsOneWidget);
+    final newestReference = orders.latestReference!;
+    expect(newestReference, isNot(olderReference));
+    expect(orders.saved.length, 2);
+    expect(find.text(newestReference), findsOneWidget);
+    await _tap(tester, find.text('View in Orders'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order details'), findsOneWidget);
+    expect(find.text(newestReference), findsOneWidget);
+    expect(find.text(olderReference), findsNothing);
+    expect(find.text('Review order', skipOffstage: false), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tab('Orders'), findsOneWidget);
+    expect(find.text(newestReference), findsOneWidget);
+    expect(find.text(olderReference), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(newestReference)).dy,
+      lessThan(tester.getTopLeft(find.text(olderReference)).dy),
+    );
+    expect(orders.saved.length, 2);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      0,
+      3,
     );
   });
 }
@@ -320,6 +340,11 @@ class _ConfirmationRepository extends OrderRepository {
   final TestCartRepository cart;
   String? latestReference;
   final _saved = <SavedOrder>[];
+  List<SavedOrder> get saved => List.unmodifiable(_saved);
+
+  @override
+  Future<SavedOrder?> find(String reference) async =>
+      _saved.where((order) => order.reference == reference).firstOrNull;
 
   @override
   Future<List<OrderSummary>> listOrders() async => [

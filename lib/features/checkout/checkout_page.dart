@@ -27,9 +27,14 @@ class _DeliveryDraft extends Notifier<Map<DeliveryField, String>> {
 }
 
 class CheckoutPage extends ConsumerStatefulWidget {
-  const CheckoutPage({super.key, required this.onContinueShopping});
+  const CheckoutPage({
+    super.key,
+    required this.onContinueShopping,
+    required this.onViewOrder,
+  });
 
   final VoidCallback onContinueShopping;
+  final ValueChanged<String> onViewOrder;
 
   @override
   ConsumerState<CheckoutPage> createState() => _CheckoutPageState();
@@ -68,6 +73,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           builder: (_) => _ConfirmationPage(
             order: result,
             onContinueShopping: widget.onContinueShopping,
+            onViewOrder: widget.onViewOrder,
           ),
         ),
       );
@@ -346,10 +352,12 @@ class _ConfirmationPage extends StatefulWidget {
   const _ConfirmationPage({
     required this.order,
     required this.onContinueShopping,
+    required this.onViewOrder,
   });
 
   final SavedOrder order;
   final VoidCallback onContinueShopping;
+  final ValueChanged<String> onViewOrder;
 
   @override
   State<_ConfirmationPage> createState() => _ConfirmationPageState();
@@ -389,7 +397,7 @@ class _ConfirmationPageState extends State<_ConfirmationPage> {
           ),
           const SizedBox(height: 16),
           const Text(
-            'This demo order was saved on this device.',
+            'Demo order saved on this device.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -436,6 +444,15 @@ class _ConfirmationPageState extends State<_ConfirmationPage> {
               Navigator.of(context).pop();
             },
             child: const Text('Continue shopping'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () {
+              final reference = order.reference;
+              Navigator.of(context).pop();
+              widget.onViewOrder(reference);
+            },
+            child: const Text('View in Orders'),
           ),
         ],
       ),
