@@ -8,7 +8,7 @@ Future<Database> openCartDatabase() =>
     storage.openCartStorage(cartDatabaseOptions);
 
 final cartDatabaseOptions = OpenDatabaseOptions(
-  version: 2,
+  version: 3,
   onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
   onCreate: (db, version) async {
     await db.execute('''
@@ -22,7 +22,14 @@ final cartDatabaseOptions = OpenDatabaseOptions(
     await _createOrderTables(db);
   },
   onUpgrade: (db, oldVersion, newVersion) async {
-    if (oldVersion < 2) await _createOrderTables(db);
+    if (oldVersion < 2) {
+      await _createOrderTables(db);
+    } else if (oldVersion < 3) {
+      await db.execute('''
+        ALTER TABLE orders ADD COLUMN status TEXT NOT NULL DEFAULT 'saved'
+          CHECK (status IN ('saved', 'cancelled'))
+      ''');
+    }
   },
 );
 
@@ -39,7 +46,9 @@ Future<void> _createOrderTables(Database db) async {
       subtotal_centavos INTEGER NOT NULL,
       delivery_centavos INTEGER NOT NULL,
       total_centavos INTEGER NOT NULL
-        CHECK (total_centavos = subtotal_centavos + delivery_centavos)
+        CHECK (total_centavos = subtotal_centavos + delivery_centavos),
+      status TEXT NOT NULL DEFAULT 'saved'
+        CHECK (status IN ('saved', 'cancelled'))
     )
   ''');
   await db.execute('''

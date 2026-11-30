@@ -474,6 +474,7 @@ class _ConfirmationRepository extends OrderRepository {
         reference: order.reference,
         createdAt: order.createdAt,
         totalCentavos: order.totalCentavos,
+        status: order.status,
       ),
   ];
 

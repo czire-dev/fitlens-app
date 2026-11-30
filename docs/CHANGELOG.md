@@ -46,3 +46,7 @@ At large text sizes, the city suggestion menu now opens below its field so it st
 
 Replaced pending measurements with the official Oversized / Drop Shoulder S–XL guide, labeled inch/centimeter values, and added the fit explanation. Existing variants still gate size selection. The M/L-only widget check confirmed all four guide sizes, XL length, and L selection after closing. Formatting, analysis, and all 31 tests passed; verification was in widget tests, with no device or browser visual check.
 
+## 2026-11-30 — Cancel saved demo orders
+
+Added a saved/cancelled order status with a migration that preserves existing receipts, and a confirmation-gated receipt action that updates only the chosen order. The Orders list now marks cancelled orders; cart contents and receipt snapshots remain unchanged. Formatting, analysis, and all 34 tests passed, including migration, write failure, repeated cancellation, and UI confirmation/history refresh. Chrome launched but its UI could not be inspected; Android, iOS, and Windows remain visually unverified.
+

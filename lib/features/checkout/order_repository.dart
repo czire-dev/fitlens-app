@@ -26,7 +26,7 @@ class OrderRepository {
     final db = await _open();
     final rows = await db.query(
       'orders',
-      columns: ['reference', 'created_at', 'total_centavos'],
+      columns: ['reference', 'created_at', 'total_centavos', 'status'],
     );
     // Compare parsed timestamps so optional fractional digits sort correctly.
     return rows
@@ -35,6 +35,7 @@ class OrderRepository {
             reference: row['reference'] as String,
             createdAt: DateTime.parse(row['created_at'] as String),
             totalCentavos: row['total_centavos'] as int,
+            status: OrderStatus.values.byName(row['status'] as String),
           ),
         )
         .toList()
@@ -102,6 +103,21 @@ class OrderRepository {
     });
   }
 
+  Future<SavedOrder?> cancel(String reference) async {
+    final db = await _open();
+    return db.transaction((txn) async {
+      await txn.update(
+        'orders',
+        {'status': OrderStatus.cancelled.name},
+        where: 'reference = ? AND status = ?',
+        whereArgs: [reference, OrderStatus.saved.name],
+      );
+      // Returning the stored snapshot makes repeats harmless and lets the UI
+      // reflect cancellation only after SQLite confirms the write.
+      return _find(txn, reference);
+    });
+  }
+
   Future<SavedOrder?> _find(DatabaseExecutor db, String reference) async {
     final order = (await db.query(
       'orders',
@@ -128,6 +144,7 @@ class OrderRepository {
       subtotalCentavos: order['subtotal_centavos'] as int,
       deliveryCentavos: order['delivery_centavos'] as int,
       totalCentavos: order['total_centavos'] as int,
+      status: OrderStatus.values.byName(order['status'] as String),
       items: List.unmodifiable([
         for (final line in lines)
           (

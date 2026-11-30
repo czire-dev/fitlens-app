@@ -5,6 +5,7 @@ import '../../core/format_price.dart';
 import '../../shared/widgets/order_amount_row.dart';
 import '../cart/cart_controller.dart';
 import '../checkout/checkout_models.dart';
+import '../checkout/order_repository.dart';
 import 'order_providers.dart';
 
 class OrdersPage extends ConsumerWidget {
@@ -95,6 +96,15 @@ class _OrderRow extends StatelessWidget {
                       formatPesos(order.totalCentavos),
                       style: theme.textTheme.titleMedium,
                     ),
+                    if (order.status == OrderStatus.cancelled) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Cancelled',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -108,14 +118,64 @@ class _OrderRow extends StatelessWidget {
   }
 }
 
-class OrderDetailsPage extends ConsumerWidget {
+class OrderDetailsPage extends ConsumerStatefulWidget {
   const OrderDetailsPage({super.key, required this.reference});
 
   final String reference;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final details = orderDetailsProvider(reference);
+  ConsumerState<OrderDetailsPage> createState() => _OrderDetailsPageState();
+}
+
+class _OrderDetailsPageState extends ConsumerState<OrderDetailsPage> {
+  SavedOrder? _confirmedOrder;
+  bool _cancelling = false;
+  bool _cancelFailed = false;
+
+  Future<void> _confirmCancellation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel this demo order?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep order'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Yes, cancel order'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _cancelOrder();
+  }
+
+  Future<void> _cancelOrder() async {
+    if (_cancelling) return;
+    setState(() {
+      _cancelling = true;
+      _cancelFailed = false;
+    });
+    try {
+      final order = await ref
+          .read(orderRepositoryProvider)
+          .cancel(widget.reference);
+      if (order == null) throw StateError('Order no longer exists.');
+      if (!mounted) return;
+      setState(() => _confirmedOrder = order);
+      ref.invalidate(orderHistoryProvider);
+    } catch (_) {
+      if (mounted) setState(() => _cancelFailed = true);
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final details = orderDetailsProvider(widget.reference);
     return Scaffold(
       appBar: AppBar(title: const Text('Order details')),
       body: SafeArea(
@@ -134,11 +194,17 @@ class OrderDetailsPage extends ConsumerWidget {
                 actionLabel: 'Retry',
                 onAction: () => ref.invalidate(details),
               ),
-              data: (order) => order == null
+              data: (order) => (_confirmedOrder ?? order) == null
                   ? const _OrderMessage(
                       message: 'This order could not be found.',
                     )
-                  : _OrderReceipt(order: order),
+                  : _OrderReceipt(
+                      order: _confirmedOrder ?? order!,
+                      cancelling: _cancelling,
+                      cancelFailed: _cancelFailed,
+                      onCancel: _confirmCancellation,
+                      onRetry: _cancelOrder,
+                    ),
             ),
       ),
     );
@@ -146,9 +212,19 @@ class OrderDetailsPage extends ConsumerWidget {
 }
 
 class _OrderReceipt extends StatelessWidget {
-  const _OrderReceipt({required this.order});
+  const _OrderReceipt({
+    required this.order,
+    required this.cancelling,
+    required this.cancelFailed,
+    required this.onCancel,
+    required this.onRetry,
+  });
 
   final SavedOrder order;
+  final bool cancelling;
+  final bool cancelFailed;
+  final VoidCallback onCancel;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +239,15 @@ class _OrderReceipt extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text('Demo order saved on this device.'),
+              if (order.status == OrderStatus.cancelled) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Cancelled',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               _ReceiptCard(
                 children: [
@@ -173,6 +258,27 @@ class _OrderReceipt extends StatelessWidget {
                   Text(_localDate(context, order.createdAt)),
                 ],
               ),
+              if (order.status == OrderStatus.saved) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: cancelling ? null : onCancel,
+                  icon: cancelling
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cancel_outlined),
+                  label: Text(cancelling ? 'Cancelling…' : 'Cancel order'),
+                ),
+                if (cancelFailed) ...[
+                  const SizedBox(height: 8),
+                  const Text('Could not cancel this order. Please retry.'),
+                  TextButton(
+                    onPressed: cancelling ? null : onRetry,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ],
               const SizedBox(height: 16),
               Text('Items', style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),

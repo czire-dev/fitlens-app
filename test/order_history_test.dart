@@ -229,4 +229,114 @@ void main() {
       expect(find.text('Browse shirts'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Keep order is harmless; confirmed cancellation refreshes history',
+    (tester) async {
+      final repository = _CancellationRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            orderRepositoryProvider.overrideWithValue(repository),
+            orderHistoryProvider.overrideWith((ref) => repository.listOrders()),
+            orderDetailsProvider(repository.order.reference).overrideWith(
+              (ref) => repository.find(repository.order.reference),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: OrdersPage(onBrowse: _noop)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(repository.order.reference));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel order'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancel this demo order?'), findsOneWidget);
+      await tester.tap(find.text('Keep order'));
+      await tester.pumpAndSettle();
+      expect(repository.order.status, OrderStatus.saved);
+      expect(find.text('Cancelled'), findsNothing);
+
+      await tester.tap(find.text('Cancel order'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes, cancel order'));
+      await tester.pump();
+      expect(find.text('Cancelling…'), findsOneWidget);
+      expect(repository.cancelCalls, 1);
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+      expect(repository.order.status, OrderStatus.cancelled);
+      expect(find.text('Cancelled'), findsOneWidget);
+      expect(find.text('Cancel order'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text(repository.order.reference), findsOneWidget);
+      expect(find.text('Cancelled'), findsOneWidget);
+    },
+  );
+}
+
+void _noop() {}
+
+class _CancellationRepository extends OrderRepository {
+  _CancellationRepository() : super(() => throw UnimplementedError());
+
+  SavedOrder order = SavedOrder(
+    reference: 'FL-CANCEL-WIDGET',
+    createdAt: DateTime.utc(2026),
+    delivery: (
+      name: 'Mika Example',
+      mobile: '09000000000',
+      address: '12 Test Street',
+      city: 'Sample City',
+      postalCode: '1100',
+    ),
+    subtotalCentavos: 89900,
+    deliveryCentavos: 0,
+    totalCentavos: 89900,
+    items: const [
+      (
+        productId: 'shirt',
+        productName: 'Sample Tee',
+        size: 'M',
+        quantity: 1,
+        unitPriceCentavos: 89900,
+      ),
+    ],
+  );
+  final gate = Completer<void>();
+  int cancelCalls = 0;
+
+  @override
+  Future<SavedOrder?> find(String reference) async =>
+      reference == order.reference ? order : null;
+
+  @override
+  Future<List<OrderSummary>> listOrders() async => [
+    (
+      reference: order.reference,
+      createdAt: order.createdAt,
+      totalCentavos: order.totalCentavos,
+      status: order.status,
+    ),
+  ];
+
+  @override
+  Future<SavedOrder?> cancel(String reference) async {
+    cancelCalls++;
+    if (!gate.isCompleted) await gate.future;
+    order = SavedOrder(
+      reference: order.reference,
+      createdAt: order.createdAt,
+      delivery: order.delivery,
+      subtotalCentavos: order.subtotalCentavos,
+      deliveryCentavos: order.deliveryCentavos,
+      totalCentavos: order.totalCentavos,
+      items: order.items,
+      status: OrderStatus.cancelled,
+    );
+    return order;
+  }
 }

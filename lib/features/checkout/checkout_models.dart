@@ -110,6 +110,8 @@ String newOrderReference() {
   return 'FL-${bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join().toUpperCase()}';
 }
 
+enum OrderStatus { saved, cancelled }
+
 class SavedOrder {
   const SavedOrder({
     required this.reference,
@@ -119,6 +121,7 @@ class SavedOrder {
     required this.deliveryCentavos,
     required this.totalCentavos,
     required this.items,
+    this.status = OrderStatus.saved,
   });
 
   final String reference;
@@ -128,10 +131,12 @@ class SavedOrder {
   final int deliveryCentavos;
   final int totalCentavos;
   final List<OrderItem> items;
+  final OrderStatus status;
 }
 
 typedef OrderSummary = ({
   String reference,
   DateTime createdAt,
   int totalCentavos,
+  OrderStatus status,
 });
