@@ -2,11 +2,11 @@
 
 ## What works today
 
-Shop shows five offline sample shirts. Shoppers can choose a size, add it to the SQLite-backed cart, edit quantities, and save a guest demo order on this device. **Find my size** and **Try in AR** open informational pages without requesting measurements or camera access. Confirmation can open the saved receipt in **Orders**. Receipts use the saved checkout snapshot. No payment or delivery is initiated. **My fit** remains a placeholder.
+Shop has five offline sample shirts. Shoppers can choose a size, manage the SQLite-backed cart, and save a guest demo order on this device. **Find my size** and **Try in AR** are informational only. Confirmation opens the saved receipt in **Orders**. No payment or delivery is initiated. **My fit** remains a placeholder.
 
 ## How one tap works
 
-Product detail stores size and front/back view in its own `State`; informational routes sit above it, so Back restores the same instance. [Product detail](lib/features/catalog/product_detail_page.dart) opens [product placeholders](lib/features/catalog/product_placeholder_page.dart), and the size page reuses the [SEVN size chart](lib/features/catalog/size_chart.dart).
+Product detail owns local size and front/back view. [Product detail](lib/features/catalog/product_detail_page.dart) opens [product placeholders](lib/features/catalog/product_placeholder_page.dart); Back returns to that product. Both chart links open the [SEVN Co. Oversized / Drop Shoulder guide](lib/features/catalog/size_chart.dart) with S/M/L/XL in inches/cm; variants still gate selection. At large text, locality suggestions open below the field and accept valid unlisted places. [Delivery form](lib/features/checkout/delivery_form.dart)
 
 `OrderRepository.save` commits order and item snapshots in one SQLite transaction. Confirmation’s **View in Orders** passes the saved reference through [CartPage](lib/features/cart/cart_page.dart) to [AppShell](lib/app_shell.dart), which selects Orders and pushes [OrderDetailsPage](lib/features/orders/orders_page.dart). Back reveals the refreshed list; checkout does not run again.
 
@@ -21,7 +21,7 @@ Product detail stores size and front/back view in its own `State`; informational
 
 ## Run and verify
 
-Run `flutter run -d chrome` or `flutter run -d <android-device-id>`. Analysis reported no issues and all 29 tests passed, including both navigation risks. Chrome launched, but its phone-width preview stayed blank while loading, so visual inspection was incomplete. Android, iOS, and Windows were not tested. See [catalog tests](test/catalog_test.dart) and [checkout tests](test/checkout_test.dart).
+Run `flutter run -d chrome` or `flutter run -d <android-device-id>`. `flutter analyze` passed and all 31 tests passed. SQLite reopen checks passed; no full app restart was performed in this pass. Chrome’s preview stayed blank; Android licenses (`flutter doctor --android-licenses`), iOS, and Windows remain unverified. [Catalog tests](test/catalog_test.dart) · [Checkout tests](test/checkout_test.dart)
 
 ## Try it yourself
 

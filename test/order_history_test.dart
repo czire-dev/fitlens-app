@@ -24,10 +24,13 @@ const _medium = (productId: 'test-tee', size: 'M');
 const _delivery = (
   name: 'Mika Example',
   mobile: '09000000000',
-  address: '12 Example St., Brgy. Demo',
+  address:
+      'Unit 12-A, Fictional Sample Building, 84 Test Street, Brgy. Demo Heights, near the model corner store',
   city: 'Sample City',
   postalCode: '1100',
 );
+const _longShirtName =
+    'SEVN Extended Collection Black Graphic Streetwear Shirt';
 
 Product _shirt(String name, int price) => Product(
   id: _medium.productId,
@@ -45,6 +48,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       final olderAt = DateTime.utc(2026, 10, 31, 9);
       final newerAt = olderAt.add(const Duration(microseconds: 1));
@@ -66,7 +70,7 @@ void main() {
           overrides: [
             cartRepositoryProvider.overrideWithValue(cart),
             catalogProvider.overrideWith(
-              (ref) async => [_shirt('Original Tee', 89900)],
+              (ref) async => [_shirt(_longShirtName, 89900)],
             ),
           ],
         );
@@ -117,7 +121,7 @@ void main() {
           overrides: [
             cartRepositoryProvider.overrideWithValue(reopened),
             catalogProvider.overrideWith(
-              (ref) async => [_shirt('Renamed Tee', 94900)],
+              (ref) async => [_shirt('Renamed Shirt', 94900)],
             ),
           ],
         );
@@ -134,7 +138,9 @@ void main() {
         UncontrolledProviderScope(container: container, child: const MainApp()),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Renamed Tee').hitTestable(), findsOneWidget);
+      await tester.ensureVisible(find.text('Renamed Shirt'));
+      expect(find.text('Renamed Shirt').hitTestable(), findsOneWidget);
+      await tester.ensureVisible(find.text('₱949.00'));
       expect(find.text('₱949.00').hitTestable(), findsOneWidget);
       await tester.tap(
         find.descendant(
@@ -165,10 +171,12 @@ void main() {
 
       await tester.tap(older);
       await tester.pumpAndSettle();
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
       expect(find.text('Order details'), findsOneWidget);
       expect(find.widgetWithText(SelectableText, _older), findsOneWidget);
       expect(find.text(expectedDate), findsOneWidget);
-      expect(find.text('Original Tee'), findsOneWidget);
+      expect(find.text(_longShirtName), findsOneWidget);
       expect(find.text('Size M · Quantity 2'), findsOneWidget);
       expect(find.text('₱899.00 each'), findsOneWidget);
       expect(find.text('₱949.00 each'), findsNothing);
@@ -187,7 +195,9 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(older, findsOneWidget);
+      await tester.ensureVisible(find.text(_older));
+      await tester.pumpAndSettle();
+      expect(find.text(_older).hitTestable(), findsOneWidget);
     },
   );
 

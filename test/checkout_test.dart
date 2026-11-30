@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitlens/features/cart/cart_controller.dart';
 import 'package:fitlens/features/catalog/catalog_provider.dart';
 import 'package:fitlens/features/catalog/product.dart';
@@ -38,6 +40,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     const product = Product(
       id: 'tee',
@@ -86,6 +89,7 @@ void main() {
     for (final (index, value) in values.indexed) {
       await tester.enterText(fields.at(index), value);
     }
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.enterText(fields.at(3), 'cAlO');
     tester.view.physicalSize = const Size(320, 700);
     tester.view.viewInsets = const FakeViewPadding(bottom: 260);
@@ -93,6 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(fields.at(3));
     await tester.pumpAndSettle();
+    expect(find.text('Caloocan City'), findsOneWidget);
     final suggestion = find.text('Caloocan City').hitTestable();
     expect(suggestion, findsOneWidget);
     expect(fields.at(3).hitTestable(), findsOneWidget);
@@ -102,6 +107,7 @@ void main() {
     await tester.ensureVisible(review);
     await tester.pumpAndSettle();
     expect(review.hitTestable(), findsOneWidget);
+    tester.platformDispatcher.textScaleFactorTestValue = 1;
     tester.view.resetViewInsets();
     tester.view.physicalSize = const Size(390, 844);
     await _tap(tester, review);
@@ -144,6 +150,29 @@ void main() {
       isTrue,
     );
     await tester.enterText(fields.at(3), values[3]);
+
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(4), '12345');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(fields.at(4));
+    expect(
+      tester.widget<EditableText>(fields.at(4)).focusNode.hasFocus,
+      isTrue,
+    );
+    await _tap(tester, find.widgetWithText(FilledButton, 'Review order'));
+    expect(find.text(DeliveryField.postalCode.error), findsOneWidget);
+    await tester.ensureVisible(fields.at(4));
+    expect(fields.at(4).hitTestable(), findsOneWidget);
+    final keyboardReview = find.widgetWithText(FilledButton, 'Review order');
+    await tester.ensureVisible(keyboardReview);
+    expect(keyboardReview.hitTestable(), findsOneWidget);
+    await tester.enterText(fields.at(4), values[4]);
+    tester.view.resetViewInsets();
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
 
     await _tap(tester, find.widgetWithText(FilledButton, 'Review order'));
     expect(find.text('Mika'), findsOneWidget);
@@ -260,7 +289,7 @@ void main() {
       const values = [
         'Mika',
         '0900 000-0000',
-        '1 Example St., Brgy. Demo',
+        'Unit 12-A, Fictional Sample Building, 84 Test Street, Brgy. Demo Heights, near the model corner store',
         'Sample Town',
         '1100',
       ];
@@ -322,6 +351,95 @@ void main() {
       3,
     );
   });
+
+  testWidgets(
+    'Failed save keeps checkout recoverable and rapid retry saves once',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      const key = (productId: 'tee', size: 'M');
+      final cart = TestCartRepository({key: 1});
+      final orders = _ConfirmationRepository(cart)..failNextSave = true;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            catalogProvider.overrideWith(
+              (ref) async => const [
+                Product(
+                  id: 'tee',
+                  name: 'SEVN Extended Collection Black Graphic Streetwear Tee',
+                  description: 'Demo',
+                  imageAsset: 'assets/products/black-graphic-front.png',
+                  variants: [ProductVariant(size: 'M', priceCentavos: 89900)],
+                ),
+              ],
+            ),
+            cartRepositoryProvider.overrideWithValue(cart),
+            orderRepositoryProvider.overrideWithValue(orders),
+          ],
+          child: const MainApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cartTab = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Cart'),
+      );
+      await _tap(tester, cartTab);
+      await _tap(tester, find.text('Checkout'));
+      final fields = find.byType(EditableText);
+      const values = [
+        'Mika',
+        '0900 000-0000',
+        'Unit 12-A, Fictional Sample Building, 84 Test Street, Brgy. Demo Heights, near the model corner store',
+        'Sample City',
+        '1100',
+      ];
+      for (final (index, value) in values.indexed) {
+        await tester.enterText(fields.at(index), value);
+      }
+      await _tap(tester, find.widgetWithText(FilledButton, 'Review order'));
+      expect(find.textContaining('SEVN Extended Collection'), findsOneWidget);
+      expect(_amount('Total', '₱899.00'), findsOneWidget);
+
+      await _tap(tester, find.text('Save demo order'));
+      expect(
+        find.textContaining('Could not save your demo order.'),
+        findsOneWidget,
+      );
+      expect(find.text('Review order'), findsOneWidget);
+      expect(orders.saveCalls, 1);
+      expect(orders.saved, isEmpty);
+      expect(await cart.read(), {key: 1});
+
+      orders.saveGate = Completer<void>();
+      final retry = find.text('Retry');
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(orders.saveCalls, 2);
+      expect(orders.saved, isEmpty);
+      expect(tester.takeException(), isNull);
+
+      orders.saveGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Demo order saved'), findsOneWidget);
+      expect(orders.saved, hasLength(1));
+      expect(await cart.read(), isEmpty);
+      expect(find.text('Review order', skipOffstage: false), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Your cart is empty'), findsOneWidget);
+      expect(find.text('Review order', skipOffstage: false), findsNothing);
+    },
+  );
 }
 
 Finder _edit(String label) => find.byWidgetPredicate(
@@ -340,6 +458,9 @@ class _ConfirmationRepository extends OrderRepository {
   final TestCartRepository cart;
   String? latestReference;
   final _saved = <SavedOrder>[];
+  bool failNextSave = false;
+  int saveCalls = 0;
+  Completer<void>? saveGate;
   List<SavedOrder> get saved => List.unmodifiable(_saved);
 
   @override
@@ -361,8 +482,14 @@ class _ConfirmationRepository extends OrderRepository {
     CheckoutReview review, {
     required bool Function() reviewIsCurrent,
   }) async {
+    saveCalls++;
     expect(reviewIsCurrent(), isTrue);
     latestReference = review.reference;
+    if (failNextSave) {
+      failNextSave = false;
+      throw StateError('Test save failure');
+    }
+    await saveGate?.future;
     for (final item in review.items) {
       await cart.remove((productId: item.productId, size: item.size));
     }

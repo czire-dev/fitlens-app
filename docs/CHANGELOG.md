@@ -38,3 +38,11 @@ Added a newest-first Orders list and read-only receipts from saved checkout snap
 
 Made **Find my size** and **Try in AR** open distinct offline information pages while preserving the product page’s selected size and image view. Confirmation can now open the exact saved receipt from Orders, whose history refreshes behind it. Formatting, analysis, and all 29 tests passed. Chrome launched, but the temporary preview remained on a blank loading screen; Android, iOS, and Windows were untested.
 
+## 2026-11-29 — Reliability pass
+
+At large text sizes, the city suggestion menu now opens below its field so it stays tappable above the keyboard. SQLite tests verified cart close/reopen, transaction rollback and retry, and snapshot prices; widget tests verified validation, draft recovery, rapid retry taps, long content at 2× text, and single-order routing. Formatting, analysis, and all 30 tests passed. No full app restart was performed; Android was unavailable because SDK licenses remain unaccepted, and Chrome’s visual preview stayed blank.
+
+## 2026-11-30 — Add the SEVN Co. size guide
+
+Replaced pending measurements with the official Oversized / Drop Shoulder S–XL guide, labeled inch/centimeter values, and added the fit explanation. Existing variants still gate size selection. The M/L-only widget check confirmed all four guide sizes, XL length, and L selection after closing. Formatting, analysis, and all 31 tests passed; verification was in widget tests, with no device or browser visual check.
+

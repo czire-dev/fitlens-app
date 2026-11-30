@@ -59,7 +59,10 @@ class DeliveryForm extends StatelessWidget {
                 initialValue: TextEditingValue(
                   text: draft[DeliveryField.city] ?? '',
                 ),
-                optionsViewOpenDirection: OptionsViewOpenDirection.up,
+                optionsViewOpenDirection:
+                    MediaQuery.textScalerOf(context).scale(1) > 1.5
+                    ? OptionsViewOpenDirection.down
+                    : OptionsViewOpenDirection.up,
                 optionsMaxHeight: 160,
                 optionsBuilder: (value) {
                   final query = value.text.trim().toLowerCase();

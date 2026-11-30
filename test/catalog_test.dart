@@ -47,7 +47,7 @@ void main() {
     expect(tester.widget<FilledButton>(add).onPressed, isNull);
     expect(
       tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'XS'))
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'S'))
           .onSelected,
       isNull,
     );
@@ -311,6 +311,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Official size guide shows four sizes without changing selection', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(_appWithProducts([bundledProducts.first]));
+    await tester.pumpAndSettle();
+    final explore = find.text('Explore tee');
+    await tester.ensureVisible(explore);
+    await tester.tap(explore);
+    await tester.pumpAndSettle();
+
+    final large = find.widgetWithText(ChoiceChip, 'L');
+    await tester.ensureVisible(large);
+    await tester.tap(large);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(large).selected, isTrue);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'S'))
+          .onSelected,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'XL'))
+          .onSelected,
+      isNull,
+    );
+
+    final chartButton = find.text('SEVN size chart');
+    await tester.ensureVisible(chartButton);
+    await tester.tap(chartButton);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('SEVN Co. Oversized / Drop Shoulder Size Guide'),
+      findsOneWidget,
+    );
+    for (final size in ['S', 'M', 'L', 'XL']) {
+      expect(find.text('Size $size'), findsOneWidget);
+    }
+
+    await tester.ensureVisible(find.text('31″ / 79 cm'));
+    expect(find.text('31″ / 79 cm').hitTestable(), findsOneWidget);
+    expect(
+      find.text(
+        'Chest to fit is the measurement around your body. Shirt width is measured pit to pit with the shirt laid flat. For example, Medium is 25″ wide, or 50″ around the shirt.',
+      ),
+      findsOneWidget,
+    );
+    final close = find.text('Close');
+    await tester.ensureVisible(close);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(large).selected, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Product placeholders preserve local size and image view', (
     tester,
   ) async {
@@ -355,13 +418,20 @@ void main() {
     expect(find.text('Selected size: M'), findsNothing);
     await tester.tap(find.text('View size chart'));
     await tester.pumpAndSettle();
-    expect(find.text('SEVN size chart'), findsOneWidget);
+    expect(
+      find.text('SEVN Co. Oversized / Drop Shoulder Size Guide'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Back to product'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(addButton);
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'M')).selected,
+      isFalse,
+    );
     expect(find.text('Add to cart').hitTestable(), findsOneWidget);
     expect(
       tester
